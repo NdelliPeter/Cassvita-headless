@@ -1,0 +1,22 @@
+# Ignore IDE files
+.vscode/
+*.suo
+*.user
+*.log
+.DS_Store
+
+# Node
+node_modules/
+
+# Backups and large uploads from local WordPress Docker
+wordpress-cassvita/uploads/
+wordpress-cassvita/backups/
+wordpress-cassvita/backups/*.tar.gz
+wordpress-cassvita/backups/*.sql
+
+# OS files
+Thumbs.db
+
+# Ignore build artifacts
+dist/
+.build/

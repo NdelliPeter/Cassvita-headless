@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  db:
+    image: mysql:8.0
+    container_name: cassvita_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-cassvita_wordpress}
+      MYSQL_USER: ${DB_USER:-cassvita_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-cassvita_pass}
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - cassvita_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # WordPress Application
+  wordpress:
+    image: wordpress:latest
+    container_name: cassvita_wordpress
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${DB_NAME:-cassvita_wordpress}
+      WORDPRESS_DB_USER: ${DB_USER:-cassvita_user}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-cassvita_pass}
+      WORDPRESS_DEBUG: ${WORDPRESS_DEBUG:-false}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_MEMORY_LIMIT', '256M');
+        define('WP_MAX_MEMORY_LIMIT', '512M');
+    volumes:
+      - ./uploads:/var/www/html/wp-content/uploads
+      - ./plugins:/var/www/html/wp-content/plugins
+      - ./themes:/var/www/html/wp-content/themes
+    ports:
+      - "8000:80"
+    networks:
+      - cassvita_network
+
+  # phpMyAdmin for database management (optional)
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: cassvita_phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: db
+      PMA_USER: ${DB_USER:-cassvita_user}
+      PMA_PASSWORD: ${DB_PASSWORD:-cassvita_pass}
+    ports:
+      - "8081:80"
+    depends_on:
+      - db
+    networks:
+      - cassvita_network
+
+volumes:
+  db_data:
+    driver: local
+
+networks:
+  cassvita_network:
+    driver: bridge
